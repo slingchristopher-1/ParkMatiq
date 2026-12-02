@@ -29,6 +29,9 @@ export function setSpeed(metresPerSecond) {
 }
 
 export function teleport(lat, lon) {
+  // A device that answers with nulls would otherwise poison every later
+  // sample, and NaN coordinates reach Leaflet as a thrown error.
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return
   state.lat = lat
   state.lon = lon
 }

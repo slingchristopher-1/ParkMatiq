@@ -145,7 +145,9 @@ const LAST_POS_KEY = 'pw_last_pos'
 
 export function getLastPos() {
   const v = read(LAST_POS_KEY, null)
-  return Array.isArray(v) && v.length === 2 ? v : null
+  const ok = Array.isArray(v) && v.length === 2 &&
+    Number.isFinite(v[0]) && Number.isFinite(v[1])
+  return ok ? v : null
 }
 
 export function setLastPos([lat, lon]) {

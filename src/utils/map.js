@@ -1,5 +1,14 @@
 import L from 'leaflet'
 
+// A usable [lat, lon]. Leaflet throws "Invalid LatLng object" on anything
+// else, and a throw inside an effect takes the whole screen down — so every
+// position that reaches the map goes through here first. Devices and
+// simulators do report nulls.
+export function isLatLng(p) {
+  return Array.isArray(p) && p.length === 2 &&
+    Number.isFinite(p[0]) && Number.isFinite(p[1])
+}
+
 // Basemap tiles.
 //
 // CARTO's keyless CDN stopped serving real tiles: every request now returns a

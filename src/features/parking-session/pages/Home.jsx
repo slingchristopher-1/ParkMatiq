@@ -9,7 +9,7 @@ import { searchZones } from '../../../utils/zoneSearch'
 import { chargePointsAvailable } from '../../../services/charging'
 import { geocode } from '../../../services/geolocation'
 import { requestPermission } from '../../../services/notifications'
-import { TILE_URL, TILE_ATTRIBUTION, userIcon } from '../../../utils/map'
+import { TILE_URL, TILE_ATTRIBUTION, userIcon, isLatLng } from '../../../utils/map'
 import BottomNav from '../../../components/layout/BottomNav'
 import PlateBadge from '../../../components/common/PlateBadge'
 import ParkingZones from '../../parking-zones/components/ParkingZones'
@@ -48,10 +48,10 @@ function getCurrentPosition() {
   return new Promise(resolve => {
     if (!navigator.geolocation) return resolve(null)
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve({
-        pos: [coords.latitude, coords.longitude],
-        accuracy: coords.accuracy ?? null,
-      }),
+      ({ coords }) => {
+        const pos = [coords.latitude, coords.longitude]
+        resolve(isLatLng(pos) ? { pos, accuracy: coords.accuracy ?? null } : null)
+      },
       () => resolve(null),
       GEO_OPTS
     )
@@ -61,7 +61,9 @@ function getCurrentPosition() {
 function FlyToLocation({ position }) {
   const map = useMap()
   useEffect(() => {
-    if (position) map.flyTo(position, 16, { duration: 1.2 })
+    if (!position) return
+    if (!isLatLng(position)) { console.warn('ParkMatiq: ignored bad position', position); return }
+    map.flyTo(position, 16, { duration: 1.2 })
   }, [position])
   return null
 }
@@ -71,7 +73,10 @@ function FlyToLocation({ position }) {
 function MapController({ recenterRef, centerRef }) {
   const map = useMap()
   useEffect(() => {
-    recenterRef.current = pos => map.flyTo(pos, 16, { duration: 1 })
+    recenterRef.current = pos => {
+      if (!isLatLng(pos)) { console.warn('ParkMatiq: ignored bad recenter', pos); return }
+      map.flyTo(pos, 16, { duration: 1 })
+    }
     centerRef.current = () => {
       const c = map.getCenter()
       return [c.lat, c.lng]
@@ -152,9 +157,11 @@ export default function Home() {
     if (getSettings().location) {
       navigator.geolocation?.getCurrentPosition(
         ({ coords }) => {
-          setLocation([coords.latitude, coords.longitude])
+          const pos = [coords.latitude, coords.longitude]
+          if (!isLatLng(pos)) return
+          setLocation(pos)
           setAccuracy(coords.accuracy ?? null)
-          setLastPos([coords.latitude, coords.longitude])
+          setLastPos(pos)
         },
         () => {},
         GEO_OPTS
