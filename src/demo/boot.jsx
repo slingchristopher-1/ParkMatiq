@@ -10,13 +10,17 @@ import DemoToasts from './DemoToasts'
 import { installDemoNotifications } from './fakeNotify'
 import './demo.css'
 
+// Must match the namespace in utils/storage.js. localStorage is scoped to the
+// origin, not the path, so without this the demo seeds itself straight into
+// the real app at / — and wipes whatever the driver actually had.
+const NS = 'pwdemo_'
 const KEYS = {
-  profile: 'pw_profile',
-  sessions: 'pw_sessions',
-  settings: 'pw_settings',
-  prompts: 'pw_prompts',
-  active: 'pw_active',
-  lastPos: 'pw_last_pos',
+  profile: NS + 'profile',
+  sessions: NS + 'sessions',
+  settings: NS + 'settings',
+  prompts: NS + 'prompts',
+  active: NS + 'active',
+  lastPos: NS + 'last_pos',
 }
 
 function seed() {

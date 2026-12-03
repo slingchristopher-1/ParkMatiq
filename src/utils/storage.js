@@ -1,10 +1,17 @@
-const PROFILE_KEY = 'pw_profile'
-const SESSIONS_KEY = 'pw_sessions'
-const ACTIVE_KEY = 'pw_active'
-const SETTINGS_KEY = 'pw_settings'
+// localStorage is scoped to the origin, not the path, so the demo build at
+// /demo/ and the app at / share one store. Without a prefix the demo's seeded
+// month, its profile and its Groningen position land in the real app — and
+// seeding would wipe whatever the driver actually had. The demo gets its own
+// namespace; nothing else changes.
+const NS = import.meta.env.VITE_DEMO ? 'pwdemo_' : 'pw_'
+
+const PROFILE_KEY = NS + 'profile'
+const SESSIONS_KEY = NS + 'sessions'
+const ACTIVE_KEY = NS + 'active'
+const SETTINGS_KEY = NS + 'settings'
 // Which account the data in this browser belongs to. Absent means nobody has
 // claimed it: guest mode, or a build from before this stamp existed.
-const OWNER_KEY = 'pw_owner'
+const OWNER_KEY = NS + 'owner'
 
 const DEFAULT_SETTINGS = {
   location: true,
@@ -131,7 +138,7 @@ export function clearAllData() {
 // leaves a session that is eventually stopped by hand. Without a log of its own
 // the history screen could only ever report prompts that were acted on, which
 // would make "acted on" a permanent 100%.
-const PROMPTS_KEY = 'pw_prompts'
+const PROMPTS_KEY = NS + 'prompts'
 export const MAX_PROMPTS = 1000
 
 // Where the map should open before this session's fix arrives, so the app
@@ -141,7 +148,7 @@ export const MAX_PROMPTS = 1000
 // are mirrored to the server, and the driver's whereabouts are not something
 // to upload for the sake of a nicer first paint. Rounded to ~100 m for the
 // same reason — it only has to pick the right town.
-const LAST_POS_KEY = 'pw_last_pos'
+const LAST_POS_KEY = NS + 'last_pos'
 
 export function getLastPos() {
   const v = read(LAST_POS_KEY, null)
