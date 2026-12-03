@@ -118,6 +118,9 @@ export default function Home() {
   const [zoneResults, setZoneResults] = useState([])
   // Where the driver says the car is, while pin mode is on (null otherwise).
   const [focusZone, setFocusZone] = useState(null)
+  // Where the driver pointed when they picked a zone. Null for a pick from the
+  // list, which names a zone without naming a spot in it.
+  const [pickedPos, setPickedPos] = useState(null)
 
   // Show what parking costs here *before* the user starts, so a free spot is
   // never mistaken for a paid one.
@@ -235,7 +238,7 @@ export default function Home() {
     if (active) return
     const data = await loadZones()
     const zone = data && zoneForPoint(pos[0], pos[1], data)
-    if (zone) handlePickZone(zone)
+    if (zone) handlePickZone(zone, pos)
   }
 
   function pickZoneResult(z) {
@@ -257,6 +260,7 @@ export default function Home() {
   // Back to the GPS verdict, discarding the driver's correction.
   function clearPickedZone() {
     setPickedZone(null)
+    setPickedPos(null)
     if (!location) { setTariffHere(null); return }
     rateForSession(location[0], location[1], getSettings().permitZones, { accuracy })
       .then(setTariffHere)
@@ -264,8 +268,9 @@ export default function Home() {
 
   // The driver overriding our verdict. Price it immediately so the sheet shows
   // what the correction actually costs before they commit to it.
-  function handlePickZone(zone) {
+  function handlePickZone(zone, pos = null) {
     setPickedZone(zone)
+    setPickedPos(pos)
     setTariffHere(rateForZone(zone, getSettings().permitZones))
     setPickerOpen(false)
   }
@@ -434,8 +439,9 @@ export default function Home() {
                 unknown. */}
             {tariffHere && !FREE_STATES.has(tariffHere.tariff) && tariffHere.rate > 0 && (
               <CheaperNearby
-                lat={location?.[0]}
-                lon={location?.[1]}
+                lat={(pickedPos ?? location)?.[0]}
+                lon={(pickedPos ?? location)?.[1]}
+                zone={pickedZone}
                 onShow={setFocusZone}
               />
             )}

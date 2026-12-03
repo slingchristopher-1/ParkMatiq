@@ -3,7 +3,7 @@
 // Every figure here is something the app measured. The app prompts and the
 // driver answers; it never starts or stops a session by itself, so nothing is
 // expressed as money saved against a stop that never happened.
-import { neighboursOf, nearestPointOn } from './zones'
+import { neighboursOf, nearestPointOn, featureBBox } from './zones'
 import { zoneForPoint, rateAt } from './tariff'
 
 // ── prompts ──────────────────────────────────────────────────────────────────
@@ -77,10 +77,10 @@ export function zoneUsage(sessions) {
 // The cheapest zone bordering the one at this point, or null when there is
 // none worth walking to. Used twice: before parking, to say where to stand
 // instead, and afterwards, to price what the walk would have been worth.
-export function cheaperZoneAt(lat, lon, data, { when = new Date(), maxMeters = 150 } = {}) {
-  if (!data || lat == null) return null
-
-  const here = featureAt(lat, lon, data)
+// The shared core. `from` is the point the walk is measured and aimed from:
+// where the driver is standing, or — when they are choosing a zone somewhere
+// else on the map — the spot they pointed at.
+function cheaperThan(here, data, from, { when = new Date(), maxMeters = 150 } = {}) {
   if (!here) return null
 
   const hereRate = rateOf(here, data, when)
@@ -101,8 +101,33 @@ export function cheaperZoneAt(lat, lon, data, { when = new Date(), maxMeters = 1
     // Enough to find the zone again on the map and point a route at it.
     areaid: best.feature.properties.areaid,
     municipality: best.feature.properties.municipality || '',
-    target: nearestPointOn(best.feature, lat, lon),
+    target: nearestPointOn(best.feature, from[0], from[1]),
   }
+}
+
+export function cheaperZoneAt(lat, lon, data, opts = {}) {
+  if (!data || lat == null) return null
+  return cheaperThan(featureAt(lat, lon, data), data, [lat, lon], opts)
+}
+
+// The same question asked about a zone the driver picked rather than one they
+// are standing in — tapping "Parkeer hier", or choosing from the list. The
+// zone's own identity decides which polygon we compare, because that is what
+// the price on screen was taken from; the point, when there is one, only sets
+// where the walk starts.
+export function cheaperZoneNextTo(zone, data, from = null, opts = {}) {
+  if (!zone || !data?.features) return null
+  const here = data.features.find(f =>
+    f.properties.areaid === zone.areaid &&
+    (f.properties.municipality || '') === (zone.municipality || ''))
+  if (!here) return null
+
+  let ref = from
+  if (!ref) {
+    const [minLon, minLat, maxLon, maxLat] = featureBBox(here)
+    ref = [(minLat + maxLat) / 2, (minLon + maxLon) / 2]
+  }
+  return cheaperThan(here, data, ref, opts)
 }
 
 export function cheaperNeighbour(usage, data, opts = {}) {

@@ -5,27 +5,36 @@
 // it. Silent unless the zone next door is genuinely cheaper and genuinely
 // adjacent: a suggestion that sends someone on a pointless walk costs more
 // trust than it saves money.
+//
+// Answers for whichever zone the start panel is currently pricing. Usually
+// that is the one the driver is standing in, but picking a zone on the map or
+// from the list repoints it — otherwise it would quietly keep comparing
+// against where the phone happens to be, which is not where they are going.
 
 import { useEffect, useState } from 'react'
-import { cheaperZoneAt } from '../../../utils/insights'
+import { cheaperZoneAt, cheaperZoneNextTo } from '../../../utils/insights'
 import { loadZones } from '../../../utils/zones'
 import { formatEuro } from '../../../services/tariffs'
 
-export default function CheaperNearby({ lat, lon, onShow }) {
+export default function CheaperNearby({ lat, lon, zone, onShow }) {
   const [alt, setAlt] = useState(null)
+  const zoneKey = zone ? `${zone.areaid}|${zone.municipality || ''}` : null
 
   useEffect(() => {
     let live = true
     setAlt(null)
-    if (lat == null || lon == null) return
+    if (!zone && (lat == null || lon == null)) return
+    const from = lat != null && lon != null ? [lat, lon] : null
     // The polygons are several MB and load lazily, so this fills in after the
     // rest of the screen rather than holding it up.
     loadZones().then(data => {
       if (!live || !data) return
-      setAlt(cheaperZoneAt(lat, lon, data))
+      setAlt(zone
+        ? cheaperZoneNextTo(zone, data, from)
+        : cheaperZoneAt(lat, lon, data))
     })
     return () => { live = false }
-  }, [lat, lon])
+  }, [lat, lon, zoneKey])
 
   if (!alt) return null
 
